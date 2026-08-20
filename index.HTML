@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng Khai Báo Hải Quan Điện Tử ECUS5 / VNACCS - Chương 6</title>
+    <!-- Thư viện html2pdf.js để xuất file PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        /* MAIN COLOR PALETTE */
+        :root {
+            --bg-main: #f4f7f6;
+            --blue-light: #e3f2fd;
+            --blue-border: #90caf9;
+            --blue-header: #1565c0;
+            --yellow-light: #fffde7;
+            --yellow-border: #fff59d;
+            --red-bright: #ff1744;
+            --red-hover: #d50000;
+            --text-color: #2c3e50;
+            --gray-border: #cccccc;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-color);
+            padding: 10px;
+            font-size: 13px;
+        }
+
+        /* HEADER SECTION */
+        header {
+            background-color: var(--blue-header);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 6px 6px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        header .subtitle {
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-gv {
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-gv:hover {
+            background-color: #e68a00;
+        }
+
+        /* WORKSPACE LAYOUT */
+        .app-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .sidebar {
+            width: 250px;
+            background-color: white;
+            border: 1px solid var(--blue-border);
+            border-radius: 4px;
+            padding: 10px;
+            flex-shrink: 0;
+        }
+
+        .main-content {
+            flex-grow: 1;
+            background-color: white;
+            border: 1px solid var(--gray-border);
+            border-radius: 4px;
+            padding: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        /* NAVIGATION TABS */
+        .nav-tabs {
+            display: flex;
+            list-style: none;
+            border-bottom: 2px solid var(--blue-header);
+            margin-bottom: 15px;
+        }
+
+        .nav-tabs li {
+            padding: 8px 15px;
+            cursor: pointer;
+            background-color: var(--blue-light);
+            margin-right: 2px;
+            border-radius: 4px 4px 0 0;
+            font-weight: bold;
+            color: var(--blue-header);
+            border: 1px solid var(--blue-border);
+            border-bottom: none;
+        }
+
+        .nav-tabs li.active {
+            background-color: var(--blue-header);
+            color: white;
+        }
+
+        /* SIMULATOR FORMS */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 12px;
+            color: #333;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 6px 8px;
+            border: 1px solid var(--gray-border);
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--blue-header);
+            background-color: #f0f7ff;
+        }
+
+        /* BUTTONS AND ACTIONS */
+        .action-bar {
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--blue-header);
+            color: white;
+        }
+
+        .btn-submit {
+            background-color: var(--red-bright);
+            color: white;
+            box-shadow: 0 2px 4px rgba(255, 23, 68, 0.3);
+        }
+
+        .btn-submit:hover {
+            background-color: var(--red-hover);
+        }
+
+        .btn-warning {
+            background-color: #fbc02d;
+            color: #333;
+        }
+
+        .btn-success {
+            background-color: #2e7d32;
+            color: white;
+        }
+
+        /* PRE-LOAD SAMPLE DATA BOX (Yellow) */
+        .sample-data-box {
+            background-color: var(--yellow-light);
+            border: 1px solid var(--yellow-border);
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+
+        .sample-data-box h4 {
+            color: #856404;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+
+        .sample-data-box p {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* MODAL / SYSTEM FEEDBACK RESULT */
+        .result-panel {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .result-panel.green {
+            background-color: #e8f5e9;
+            border: 2px solid #2e7d32;
+            color: #1b5e20;
+        }
+
+        .result-panel.yellow {
+            background-color: #fffde7;
+            border: 2px solid #fbc02d;
+            color: #f57f17;
+        }
+
+        .result-panel.red {
+            background-color: #ffebee;
+            border: 2px solid var(--red-bright);
+            color: #b71c1c;
+        }
+
+        .result-header {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 3px;
+            color: white;
+            font-size: 12px;
+        }
+
+        /* THEORY SECTION STYLING */
+        .theory-card {
+            background-color: var(--blue-light);
+            border-left: 4px solid var(--blue-header);
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .theory-card h3 {
+            color: var(--blue-header);
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .theory-card p, .theory-card ul {
+            font-size: 12.5px;
+            line-height: 1.5;
+            margin-left: 15px;
+        }
+
+        /* COMMON ERRORS SUMMARY */
+        .error-tag {
+            display: inline-block;
+            background-color: #ffebee;
+            color: var(--red-bright);
+            border: 1px solid #ffcdd2;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-weight: bold;
+            font-size: 11px;
+            margin-right: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+        }
+
+        table, th, td {
+            border: 1px solid var(--gray-border);
+        }
+
+        th, td {
+            padding: 6px;
+            text-align: left;
+            font-size: 12px;
+        }
+
+        th {
+            background-color: var(--blue-light);
+        }
+
+        /* EXERCISE STYLES */
+        .exercise-card {
+            background: #fff;
+            border: 1px solid var(--blue-border);
+            border-radius: 5px;
+            padding: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .exercise-title {
+            font-weight: bold;
+            color: var(--blue-header);
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .exercise-ans {
+            margin-top: 8px;
+            padding: 8px;
+            background-color: #e8f5e9;
+            border-left: 3px solid #2e7d32;
+            display: none;
+            font-size: 12px;
+        }
+
+        /* MODAL STYLES */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0,0,0,0.5); 
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto; 
+            padding: 20px;
+            border: 1px solid #888;
+            width: 320px;
+            border-radius: 6px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* PDF EXPORT CONTAINER TEMPLATE */
+        #pdfExportTemplate {
+            display: none;
+            padding: 20px;
+            background: white;
+            color: black;
+            font-family: Arial, sans-serif;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>MÔ PHỎNG HẢI QUAN ĐIỆN TỬ ECUS5 / VNACCS</h1>
+            <div style="font-size: 11px; margin-top: 2px;">Giảng dạy: Chương 6 - Nghiệp vụ Hải quan Điện tử</div>
+        </div>
+        <div class="header-controls">
+            <span class="subtitle">Dành cho Sinh viên Thực hành</span>
+            <button class="btn-gv" onclick="openGVModal()">🔑</button>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <!-- SIDEBAR NAVIGATION -->
+        <div class="sidebar">
+            <h3 style="font-size: 13px; margin-bottom: 8px; color: var(--blue-header);">DANH MỤC HỌC TẬP</h3>
+            <ul style="list-style: none; line-height: 2;">
+                <li><a href="#" onclick="showSection('theory')" style="text-decoration:none; color:#333; font-weight:bold;">1. Lý thuyết Chương 6</a></li>
+                <li><a href="#" onclick="showSection('vnaccs')" style="text-decoration:none; color:#333; font-weight:bold;">2. Hệ thống VNACCS/VCIS</a></li>
+                <li><a href="#" onclick="showSection('practice')" style="text-decoration:none; color:#333; font-weight:bold;">3. Thực hành Khai báo ECUS5</a></li>
+                <li><a href="#" onclick="showSection('test')" style="text-decoration:none; color:#d50000; font-weight:bold;">5. 📝 TAB KIỂM TRA (30 BÀI TẬP)</a></li>
+                <li><a href="#" onclick="showSection('errors')" style="text-decoration:none; color:#333; font-weight:bold;">4. Lỗi thường gặp & Xử lý</a></li>
+            </ul>
+            
+            <hr style="margin: 12px 0; border: 0; border-top: 1px solid #eee;">
+            
+            <div style="font-size: 11px; color: #666;">
+                <strong>Điều kiện tham gia:</strong>
+                <ul style="padding-left: 15px; margin-top: 4px;">
+                    <li>Mã số thuế & ĐKKD</li>
+                    <li>Chữ ký số (USB Token)</li>
+                    <li>Phần mềm ECUS5</li>
+                    <li>Kết nối Internet</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- MAIN INTERACTIVE AREA -->
+        <div class="main-content">
+
+            <!-- SECTION 1: LÝ THUYẾT TỔNG QUAN -->
+            <div id="sec-theory" class="section-block">
+                <h2 style="color: var(--blue-header); margin-bottom: 10px;">6.1 & 6.2 Khái Quát & Quy Trình Hải Quan Điện Tử</h2>
+                
+                <div class="theory-card">
+                    <h3>Khái niệm Hải quan điện tử (Luật Hải quan 2014)</h3>
+                    <p>Là phương thức thực hiện thủ tục hải quan trong đó người khai hải quan và cơ quan hải quan trao đổi thông tin, dữ liệu dưới dạng điện tử thông qua hệ thống CNTT thay cho hồ sơ giấy truyền thống.</p>
+                </div>
+
+                <div class="theory-card">
+                    <h3>Quy trình 5 bước thực hiện</h3>
+                    <ol style="padding-left: 20px; font-size: 12px;">
+                        <li><strong>Bước 1: Chuẩn bị bộ chứng từ:</strong> Contract, Invoice, Packing List, B/L, C/O...</li>
+                        <li><strong>Bước 2: Khai báo tờ khai:</strong> Nhập dữ liệu trên ECUS5, ký chữ ký số, truyền lên VNACCS.</li>
+                        <li><strong>Bước 3: Phân luồng tờ khai:</strong> Hệ thống tự động phân tích rủi ro (Luồng Xanh, Vàng, Đỏ).</li>
+                        <li><strong>Bước 4: Nộp thuế:</strong> Thực hiện qua cổng thanh toán điện tử ngân hàng / hải quan.</li>
+                        <li><strong>Bước 5: Thông quan hàng hóa:</strong> Cấp phép thông quan và lấy hàng tại cảng/kho.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- SECTION 2: VNACCS/VCIS -->
+            <div id="sec-vnaccs" class="section-block" style="display: none;">
+                <h2 style="color: var(--blue-header); margin-bottom: 10px;">6.3 Hệ Thống VNACCS/VCIS</h2>
+                <div class="form-grid">
+                    <div class="theory-card">
+                        <h3>VNACCS (Vietnam Automated Cargo Clearance System)</h3>
+                        <p>Hệ thống thông quan hàng hóa tự động. Tiếp nhận tờ khai, kiểm tra logic dữ liệu, phân luồng tự động và xử lý thông quan trong vài giây.</p>
+                    </div>
+                    <div class="theory-card">
+                        <h3>VCIS (Vietnam Customs Intelligence Information System)</h3>
+                        <p>Hệ thống quản lý thông tin nghiệp vụ và quản lý rủi ro. Thu thập dữ liệu lịch sử doanh nghiệp để phục vụ công tác luồng tờ khai.</p>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 15px; margin-bottom: 8px;">Cơ chế Phân luồng Rủi ro:</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Luồng Tờ Khai</th>
+                            <th>Mô Tả Xử Lý</th>
+                            <th>Yêu Cầu Doanh Nghiệp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="background-color: #e8f5e9;">
+                            <td><strong>LUỒNG XANH</strong></td>
+                            <td>Miễn kiểm tra hồ sơ giấy & Miễn kiểm tra thực tế.</td>
+                            <td>Tự động thông quan, nộp thuế và lấy hàng.</td>
+                        </tr>
+                        <tr style="background-color: #fffde7;">
+                            <td><strong>LUỒNG VÀNG</strong></td>
+                            <td>Kiểm tra hồ sơ giấy. Miễn kiểm tra thực tế hàng.</td>
+                            <td>Nộp bộ chứng từ (Invoice, B/L, C/O...) cho Hải quan kiểm tra.</td>
+                        </tr>
+                        <tr style="background-color: #ffebee;">
+                            <td><strong>LUỒNG ĐỎ</strong></td>
+                            <td>Kiểm tra hồ sơ giấy + Kiểm tra thực tế hàng hóa.</td>
+                            <td>Mở container/lô hàng tại cảng cho cán bộ Hải quan kiểm hóa.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- SECTION 3: THỰC HÀNH KHAI BÁO ECUS5 -->
+            <div id="sec-practice" class="section-block" style="display: none;">
+                <div class="sample-data-box">
+                    <h4>📌 BỘ CHỨNG TỪ MÔ PHỎNG (Công ty Minh Phát nhập khẩu)</h4>
+                    <p><strong>Mặt hàng:</strong> Linh kiện điện tử | <strong>Số lượng:</strong> 1,000 bộ | <strong>Từ:</strong> China (Shanghai) về Hải Phòng</p>
+                    <p><strong>Invoice:</strong> 10,000 USD (FOB) | <strong>Freight:</strong> 500 USD | <strong>Insurance:</strong> 100 USD | <strong>Incoterms:</strong> CIF Hai Phong (Tổng Trị giá HQ = 10,600 USD)</p>
+                    <button class="btn btn-warning" style="margin-top: 5px; padding: 3px 8px; font-size: 11px;" onclick="loadSampleData()">Tải dữ liệu mẫu vào Form</button>
+                </div>
+
+                <ul class="nav-tabs">
+                    <li class="active" onclick="switchFormTab('tab-general')">1. Thông tin chung</li>
+                    <li onclick="switchFormTab('tab-goods')">2. Thông tin hàng hóa & Mã HS</li>
+                    <li onclick="switchFormTab('tab-transport')">3. Vận tải & Container</li>
+                </ul>
+
+                <form id="ecusForm">
+                    <div id="tab-general" class="tab-content active">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Mã Doanh Nghiệp (MST):</label>
+                                <input type="text" id="mst" placeholder="VD: 0101234567">
+                            </div>
+                            <div class="form-group">
+                                <label>Tên Doanh Nghiệp:</label>
+                                <input type="text" id="companyName" placeholder="VD: Công ty TNHH Minh Phát">
+                            </div>
+                            <div class="form-group">
+                                <label>Loại hình Xuất Nhập Khẩu:</label>
+                                <select id="declarationType">
+                                    <option value="A11">A11 - Nhập kinh doanh tiêu dùng</option>
+                                    <option value="A12">A12 - Nhập kinh doanh sản xuất</option>
+                                    <option value="E21">E21 - Nhập nguyên liệu gia công</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Mã Chi cục Hải quan:</label>
+                                <select id="customsCode">
+                                    <option value="03TG">03TG - Chi cục HQ Cảng Hải Phòng KV1</option>
+                                    <option value="02CI">02CI - Chi cục HQ Cảng Cát Lái (TP.HCM)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Điều kiện giao hàng (Incoterms):</label>
+                                <select id="incoterms">
+                                    <option value="CIF">CIF - Cost, Insurance & Freight</option>
+                                    <option value="FOB">FOB - Free on Board</option>
+                                    <option value="EXW">EXW - Ex Works</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Nước xuất khẩu:</label>
+                                <input type="text" id="exportCountry" placeholder="VD: China (CN)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="tab-goods" class="tab-content">
+                        <div class="form-grid">
+                            <div class="form-group full-width">
+                                <label>Tên hàng hóa (Theo Invoice):</label>
+                                <input type="text" id="goodsName" placeholder="VD: Linh kiện điện tử dùng cho máy vi tính">
+                            </div>
+                            <div class="form-group">
+                                <label>Mã HS (HS Code - 8 số):</label>
+                                <input type="text" id="hsCode" placeholder="VD: 85044090">
+                            </div>
+                            <div class="form-group">
+                                <label>Số lượng:</label>
+                                <input type="number" id="quantity" placeholder="VD: 1000">
+                            </div>
+                            <div class="form-group">
+                                <label>Đơn giá Invoice (USD):</label>
+                                <input type="number" id="unitPrice" placeholder="VD: 10">
+                            </div>
+                            <div class="form-group">
+                                <label>Tổng trị giá Hải quan (USD):</label>
+                                <input type="number" id="customsValue" placeholder="VD: 10600 (Gồm FOB + Cước + Bảo hiểm)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="tab-transport" class="tab-content">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Phương thức vận chuyển:</label>
+                                <select id="transportMethod">
+                                    <option value="1">1 - Đường biển (Container)</option>
+                                    <option value="2">2 - Đường hàng không</option>
+                                    <option value="3">3 - Đường bộ</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Số Vận đơn (Bill of Lading - B/L):</label>
+                                <input type="text" id="blNumber" placeholder="VD: COSU62384920">
+                            </div>
+                            <div class="form-group">
+                                <label>Số Container:</label>
+                                <input type="text" id="containerNum" placeholder="VD: TEMU1234567">
+                            </div>
+                            <div class="form-group">
+                                <label>Số Seal (Chì):</label>
+                                <input type="text" id="sealNum" placeholder="VD: SL987654">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-bar">
+                        <button type="button" class="btn btn-primary" onclick="validateInputs()">Kiểm tra Logic Form</button>
+                        <button type="button" class="btn btn-submit" onclick="processVNACCS()">🔏 Ký Chữ Ký Số & Truyền VNACCS</button>
+                    </div>
+                </form>
+
+                <div id="resultPanel" class="result-panel">
+                    <div class="result-header">
+                        <span>HỆ THỐNG VNACCS PHẢN HỒI TỜ KHAI</span>
+                        <span id="channelBadge" class="badge"></span>
+                    </div>
+                    <div id="resultDetails" style="font-size: 12.5px; line-height: 1.6;"></div>
+                </div>
+            </div>
+
+            <!-- SECTION 5: TAB KIỂM TRA (30 BÀI TẬP LUYỆN TẬP) -->
+            <div id="sec-test" class="section-block" style="display: none;">
+                <h2 style="color: var(--blue-header); margin-bottom: 10px;">📝 HỆ THỐNG 30 BÀI TẬP LUYỆN TẬP CHƯƠNG 6</h2>
+                <div class="sample-data-box">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label style="color: #856404;">HỌ VÀ TÊN SINH VIÊN (*):</label>
+                            <input type="text" id="studentName" placeholder="Nhập đầy đủ Họ và Tên...">
+                        </div>
+                        <div class="form-group">
+                            <label style="color: #856404;">MÃ SỐ SINH VIÊN (*):</label>
+                            <input type="text" id="studentId" placeholder="Nhập Mã số sinh viên...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DANH SÁCH 30 BÀI TẬP -->
+                <div id="exerciseContainer"></div>
+
+                <!-- ACTION BUTTONS BÀI TẬP -->
+                <div class="action-bar" style="background-color: #f0f4f8; padding: 12px; border-radius: 4px; margin-top: 20px;">
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <label><strong>Định dạng trang PDF:</strong></label>
+                        <select id="pdfOrientation" style="padding: 6px;">
+                            <option value="portrait">Khổ A4 Dọc (Portrait)</option>
+                            <option value="landscape">Khổ A4 Ngang (Landscape)</option>
+                        </select>
+                        <button type="button" class="btn btn-success" onclick="exportPDF()">📄 KẾT XUẤT BÀI LÀM SANG FILE PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: LỖI THƯỜNG GẶP -->
+            <div id="sec-errors" class="section-block" style="display: none;">
+                <h2 style="color: var(--blue-header); margin-bottom: 10px;">6.5 Các Lỗi Thường Gặp Khi Khai Báo Hải Quan</h2>
+                
+                <div style="margin-bottom: 10px;">
+                    <span class="error-tag">Lỗi 1</span><strong>Khai sai Mã HS:</strong> Dẫn đến áp sai thuế suất hoặc vi phạm chính sách quản lý chuyên ngành.
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <span class="error-tag">Lỗi 2</span><strong>Khai sai Trị giá Hải quan:</strong> Quên cộng phí vận chuyển (F), phí bảo hiểm (I) khi điều kiện giao hàng là FOB.
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <span class="error-tag">Lỗi 3</span><strong>Sai thông tin vận tải:</strong> Nhập sai số Container, số Seal hoặc số Bill làm hệ thống từ chối (Reject) khi lấy hàng.
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <span class="error-tag">Lỗi 4</span><strong>Không khớp dữ liệu chứng từ:</strong> Số liệu trên Invoice, Packing List và Tờ khai không trùng khớp.
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL ĐĂNG NHẬP GIẢNG VIÊN -->
+    <div id="gvModal" class="modal">
+        <div class="modal-content">
+            <h3 style="color: var(--blue-header); margin-bottom: 10px;">Đăng nhập Giảng viên</h3>
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label>Nhập mật khẩu (Pass GV):</label>
+                <input type="password" id="gvPass" placeholder="Nhập mật khẩu...">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button class="btn btn-warning" onclick="closeGVModal()">Hủy</button>
+                <button class="btn btn-primary" onclick="checkGVPass()">Đăng nhập</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTAINER TEMPLATE ĐỂ XUẤT FILE PDF -->
+    <div id="pdfExportTemplate">
+        <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px;">
+            <h2 style="margin: 0; font-size: 18px;">BÀI LÀM THỰC HÀNH CHƯƠNG 6 - KHAI BÁO HẢI QUAN ĐIỆN TỬ</h2>
+            <p style="margin: 5px 0 0 0; font-size: 13px;">Hệ thống Mô Phỏng ECUS5/VNACCS</p>
+        </div>
+
+        <div style="margin-bottom: 15px; font-size: 13px; line-height: 1.6; background-color: #f9f9f9; padding: 10px; border: 1px solid #ccc;">
+            <p><strong>Họ và tên Sinh viên:</strong> <span id="pdfStudentName"></span></p>
+            <p><strong>Mã số Sinh viên:</strong> <span id="pdfStudentId"></span></p>
+            <p><strong>Ngày thực hiện:</strong> <span id="pdfDate"></span></p>
+        </div>
+
+        <h3 style="border-bottom: 1px solid #666; padding-bottom: 5px; margin-bottom: 10px; font-size: 14px;">CHI TIẾT BÀI LÀM (30 BÀI TẬP)</h3>
+        <div id="pdfContentList"></div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // Dữ liệu 30 Bài tập Luyện tập và Đáp án
+        const exercisesData = [
+            { id: 1, title: "Bài 1: Khái niệm HQĐIỆN TỬ", req: "Trình bày ngắn gọn khái niệm Hải quan điện tử theo Luật Hải quan 2014.", ans: "Hải quan điện tử là phương thức thực hiện thủ tục hải quan trong đó việc khai báo, tiếp nhận, xử lý thông tin tờ khai hải quan và các chứng từ hải quan được thực hiện thông qua hệ thống xử lý dữ liệu điện tử của Hải quan." },
+            { id: 2, title: "Bài 2: Hệ thống VNACCS", req: "Nêu vai trò chính của hệ thống VNACCS trong quy trình thông quan.", ans: "VNACCS có vai trò tự động tiếp nhận tờ khai, kiểm tra dữ liệu logic, phân luồng tờ khai (Xanh, Vàng, Đỏ) và tự động cấp phép thông quan trong thời gian cực ngắn." },
+            { id: 3, title: "Bài 3: Hệ thống VCIS", req: "Phân biệt nhiệm vụ của VCIS so với VNACCS.", ans: "VNACCS đảm nhận khâu xử lý thông quan hàng hóa; trong khi VCIS thu thập dữ liệu nghiệp vụ, quản lý rủi ro và đánh giá mức độ tuân thủ của doanh nghiệp." },
+            { id: 4, title: "Bài 4: Phân luồng Tờ khai", req: "Mô tả ý nghĩa của 3 luồng: Xanh, Vàng, Đỏ.", ans: "- Luồng Xanh: Miễn kiểm tra hồ sơ giấy & thực tế hàng hóa.\n- Luồng Vàng: Kiểm tra hồ sơ giấy, miễn kiểm tra thực tế hàng.\n- Luồng Đỏ: Kiểm tra cả hồ sơ giấy và kiểm tra thực tế hàng hóa." },
+            { id: 5, title: "Bài 5: Điều kiện khai Hải quan", req: "Doanh nghiệp cần những điều kiện hạ tầng công nghệ nào để thực hiện khai báo ECUS5?", ans: "Mã số thuế doanh nghiệp, Chữ ký số (USB Token còn hạn), Phần mềm ECUS5 đã kết nối cơ sở dữ liệu và đường truyền Internet ổn định." },
+            { id: 6, title: "Bài 6: Quy trình 5 bước", req: "Liệt kê thứ tự 5 bước trong quy trình thủ tục Hải quan điện tử.", ans: "1. Chuẩn bị chứng từ -> 2. Khai báo & truyền tờ khai -> 3. Phân luồng -> 4. Nộp thuế/phí -> 5. Thông quan & lấy hàng." },
+            { id: 7, title: "Bài 7: Xác định Trị giá HQ (CIF)", req: "Lô hàng nhập giá FOB = 10,000 USD, Freight = 500 USD, Insurance = 100 USD. Tính Trị giá Hải quan.", ans: "Trị giá Hải quan (CIF) = FOB + F + I = 10,000 + 500 + 100 = 10,600 USD." },
+            { id: 8, title: "Bài 8: Tính thuế Nhập khẩu", req: "Trị giá HQ = 10,000 USD, Tỷ giá = 25,000 VND/USD, Thuế suất Nhập khẩu = 10%. Tính thuế NK bằng VND.", ans: "Trị giá VND = 10,000 x 25,000 = 250,000,000 VND.\nThuế NK = 250,000,000 x 10% = 25,000,000 VND." },
+            { id: 9, title: "Bài 9: Tính thuế GTGT (VAT)", req: "Tiếp bài 8: Giá tính thuế VAT = (Trị giá HQ + Thuế NK). Thuế suất VAT = 10%. Tính thuế VAT.", ans: "Giá tính thuế VAT = 250,000,000 + 25,000,000 = 275,000,000 VND.\nThuế VAT = 275,000,000 x 10% = 27,500,000 VND." },
+            { id: 10, title: "Bài 10: Mã loại hình A11", req: "Mã loại hình A11 trên phần mềm ECUS5 được áp dụng cho trường hợp nào?", ans: "Mã A11: Nhập kinh doanh tiêu dùng (Doanh nghiệp nhập khẩu hàng hóa về để bán trực tiếp tại thị trường nội địa)." },
+            { id: 11, title: "Bài 11: Mã loại hình A12", req: "Phân biệt Mã loại hình A12 với A11.", ans: "A11 dành cho nhập kinh doanh tiêu dùng thương mại, còn A12 dành cho nhập kinh doanh sản xuất (nhập vật tư, máy móc phục vụ dây chuyền sản xuất của chính công ty)." },
+            { id: 12, title: "Bài 12: Cấu trúc Mã HS", req: "Mã HS Code quy định bao nhiêu chữ số đối với Danh mục hàng hóa XNK Việt Nam?", ans: "Quy định 8 chữ số (đối với Danh mục Hàng hóa XNK Việt Nam)." },
+            { id: 13, title: "Bài 13: Xử lý khi sai Mã HS", req: "Nếu người khai báo nhập sai Mã HS trên ECUS5 sẽ dẫn đến hậu quả gì?", ans: "Có thể bị tính sai số thuế phải nộp, vi phạm chính sách quản lý chuyên ngành, bị dừng thông quan hoặc xử phạt vi phạm hành chính hải quan." },
+            { id: 14, title: "Bài 14: Vận đơn (Bill of Lading)", req: "Số Bill of Lading có vai trò gì trong tờ khai VNACCS?", ans: "Dùng để định danh lô hàng trên hệ thống hải quan và cảng biển/sân bay để đối chiếu thông tin quản lý ro-ro và định danh container." },
+            { id: 15, title: "Bài 15: Khai báo Container & Seal", req: "Tại sao nhập sai số Container hoặc số Seal chì lại khiến doanh nghiệp không lấy được hàng?", ans: "Vì hệ thống giám sát tự động tại Cảng (cổng Cảng) sẽ đối chiếu dữ liệu trên Tờ khai với dữ liệu Cảng thực tế, nếu sai lệch cổng từ chối cấp phép qua khu vực giám sát." },
+            { id: 16, title: "Bài 16: Tờ khai Luồng Xanh", req: "Tờ khai phân vào Luồng Xanh có cần đến chi cục Hải quan nộp hồ sơ giấy không?", ans: "Không. Luồng Xanh được miễn kiểm tra hồ sơ giấy và miễn kiểm tra thực tế, doanh nghiệp in Mã vạch/Tờ khai để ra cảng nhận hàng." },
+            { id: 17, title: "Bài 17: Tờ khai Luồng Vàng", req: "Quy trình xử lý đối với Tờ khai Luồng Vàng là gì?", ans: "Doanh nghiệp chuẩn bị bộ hồ sơ giấy (Invoice, B/L, C/O, Packing List...) mang đến Đăng ký Hải quan để công chức Hải quan kiểm tra hồ sơ điện tử/giấy." },
+            { id: 18, title: "Bài 18: Tờ khai Luồng Đỏ", req: "Trường hợp nào lô hàng thường bị phân vào Luồng Đỏ?", ans: "Doanh nghiệp có lịch sử vi phạm hải quan, mặt hàng có rủi ro cao về thuế/chính sách, hoặc do hệ thống phân tích xác suất rủi ro ngẫu nhiên." },
+            { id: 19, title: "Bài 19: Chữ ký số trong ECUS5", req: "Vai trò của Chữ ký số (USB Token) khi gửi dữ liệu lên VNACCS?", ans: "Xác thực pháp lý của Người khai hải quan, đảm bảo tính chống chối bỏ và tính toàn vẹn của dữ liệu tờ khai khi truyền qua mạng internet." },
+            { id: 20, title: "Bài 20: Sửa tờ khai sau khi phân luồng", req: "Có được tự do sửa Tờ khai sau khi hệ thống đã phân luồng không?", ans: "Không thể tự do sửa trên máy tính cá nhân. Cần gửi yêu cầu khai bổ sung (AMA) hoặc xin hủy tờ khai theo đúng quy định hải quan." },
+            { id: 21, title: "Bài 21: Mã Cảng/Chi cục Hải quan", req: "Nhập đúng Mã Chi cục HQ có ý nghĩa gì trong ECUS5?", ans: "Để định tuyến tờ khai đến đúng cơ quan Hải quan trực tiếp quản lý địa bàn cảng/kho nơi hàng hóa cập bến." },
+            { id: 22, title: "Bài 22: Chứng nhận xuất xứ (C/O)", req: "Nộp C/O hợp lệ mang lại lợi ích gì cho doanh nghiệp khi khai báo Hải quan?", ans: "Giúp doanh nghiệp được hưởng thuế suất ưu đãi đặc biệt (FTA) thay vì thuế suất ưu đãi thông thường (MFN)." },
+            { id: 23, title: "Bài 23: Kiểm tra chuyên ngành", req: "Mặt hàng thuộc diện kiểm tra chất lượng/kiểm dịch cần thực hiện bước gì trên ECUS5?", ans: "Phải khai báo số đăng ký kiểm tra chuyên ngành và nộp kết quả kiểm tra cho Hải quan trước khi được quyết định thông quan." },
+            { id: 24, title: "Bài 24: Thời hạn nộp thuế NK", req: "Thời hạn nộp thuế đối với hàng hóa nhập khẩu kinh doanh (A11) là khi nào?", ans: "Phải nộp thuế trước khi được thông quan hoặc giải phóng hàng (trừ trường bảo lãnh thuế)." },
+            { id: 25, title: "Bài 25: Lỗi kết nối Chữ ký số", req: "Nguyên nhân phổ biến khi bấm 'Ký chữ ký số' nhưng ECUS5 báo lỗi không tìm thấy Token?", ans: "Chưa cắm USB Token, chưa cài Driver Token, hoặc phiên bản Java/Plugin chữ ký số bị lỗi/chưa cập nhật." },
+            { id: 26, title: "Bài 26: In Mã vạch tờ khai", req: "Mục đích của việc in Mã vạch (Danh sách container/hàng hóa qua khu vực giám sát) là gì?", ans: "Cung cấp cho cán bộ Giám sát tại Cảng/Kho để quét mã xác nhận hàng đã đủ điều kiện qua khu vực giám sát ra khỏi Cảng." },
+            { id: 27, title: "Bài 27: Phí bảo hiểm (I) trong CIF", req: "Nếu hợp đồng giao hàng điều kiện FOB và doanh nghiệp không mua bảo hiểm thì trị giá I tính thế nào?", ans: "Nếu không phát sinh chi phí bảo hiểm (I = 0), trị giá tính thuế chỉ gồm FOB + Freight." },
+            { id: 28, title: "Bài 28: Khai báo Đơn vị tính (DVT)", req: "Vì sao phải chọn đúng Đơn vị tính chuẩn theo quy định VNACCS?", ans: "Để hệ thống chuẩn hóa thống kê thương mại và tính thuế chính xác (VD: KGM, PCE, SET...)." },
+            { id: 29, title: "Bài 29: Khai bổ sung Tờ khai", req: "Trong trường hợp nào doanh nghiệp được khai bổ sung sau khi thông quan?", ans: "Khi phát hiện sai sót nhưng không ảnh hưởng đến số thuế phải nộp, chính sách quản lý hàng hóa và trong thời hạn quy định (thường là 60 ngày hoặc trước khi hải quan kiểm tra)." },
+            { id: 30, title: "Bài 30: Trách nhiệm pháp lý", req: "Người khai hải quan chịu trách nhiệm gì trước pháp luật về dữ liệu đã khai báo?", ans: "Chịu trách nhiệm hoàn toàn trước pháp luật về tính chính xác, trung thực của nội dung đã khai và bộ chứng từ xuất trình cho cơ quan Hải quan." }
+        ];
+
+        // Render 30 Bài tập ra màn hình
+        function renderExercises() {
+            const container = document.getElementById('exerciseContainer');
+            container.innerHTML = '';
+            exercisesData.forEach((item) => {
+                const card = document.createElement('div');
+                card.className = 'exercise-card';
+                card.innerHTML = `
+                    <div class="exercise-title">${item.title}</div>
+                    <p style="font-size: 12.5px; margin-bottom: 6px;"><strong>Đề bài:</strong> ${item.req}</p>
+                    <div class="form-group">
+                        <label>Bài làm của Sinh viên:</label>
+                        <textarea id="ans_student_${item.id}" rows="2" placeholder="Nhập câu trả lời của bạn vào đây..."></textarea>
+                    </div>
+                    <div id="ans_teacher_${item.id}" class="exercise-ans">
+                        <strong>🔑 ĐÁP ÁN THAM KHẢO (GV):</strong><br>
+                        ${item.ans.replace(/\n/g, '<br>')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Chuyển đổi màn hình Tab Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('.section-block').forEach(el => el.style.display = 'none');
+            document.getElementById('sec-' + sectionId).style.display = 'block';
+        }
+
+        function switchFormTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-tabs li').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        // Tải dữ liệu mẫu vào Form thực hành
+        function loadSampleData() {
+            document.getElementById('mst').value = '0109988776';
+            document.getElementById('companyName').value = 'Công ty TNHH Minh Phát';
+            document.getElementById('exportCountry').value = 'China';
+            document.getElementById('goodsName').value = 'Linh kiện điện tử sản xuất bo mạch';
+            document.getElementById('hsCode').value = '85044090';
+            document.getElementById('quantity').value = '1000';
+            document.getElementById('unitPrice').value = '10';
+            document.getElementById('customsValue').value = '10600';
+            document.getElementById('blNumber').value = 'COSU91827364';
+            document.getElementById('containerNum').value = 'TGHU8291023';
+            document.getElementById('sealNum').value = 'SEAL00192';
+            alert('Đã tải dữ liệu mẫu bộ chứng từ Minh Phát vào hệ thống!');
+        }
+
+        // Kiểm tra logic nhập liệu
+        function validateInputs() {
+            const mst = document.getElementById('mst').value;
+            const hs = document.getElementById('hsCode').value;
+            
+            if (!mst) {
+                alert('CHÚ Ý: Chưa nhập Mã số thuế doanh nghiệp!');
+                return false;
+            }
+            if (!hs || hs.length < 8) {
+                alert('CẢNH BÁO LỖI 6.5.1: Mã HS phải đủ 8 chữ số!');
+                return false;
+            }
+            alert('Kiểm tra logic thành công! Dữ liệu sẵn sàng để truyền VNACCS.');
+            return true;
+        }
+
+        // Giả lập truyền VNACCS
+        function processVNACCS() {
+            const mst = document.getElementById('mst').value;
+            const hs = document.getElementById('hsCode').value;
+            const val = parseFloat(document.getElementById('customsValue').value || 0);
+
+            if (!mst || !hs) {
+                alert('Vui lòng nhập đầy đủ MST và Mã HS trước khi truyền!');
+                return;
+            }
+
+            const panel = document.getElementById('resultPanel');
+            const details = document.getElementById('resultDetails');
+            const badge = document.getElementById('channelBadge');
+
+            panel.style.display = 'block';
+            panel.className = 'result-panel';
+
+            let channel = 'GREEN';
+            if (val > 20000 || hs.endsWith('99')) {
+                channel = 'RED';
+            } else if (val > 10000 || hs.endsWith('00')) {
+                channel = 'YELLOW';
+            }
+
+            const decNum = '10' + Math.floor(100000000 + Math.random() * 900000000);
+
+            if (channel === 'GREEN') {
+                panel.classList.add('green');
+                badge.style.backgroundColor = '#2e7d32';
+                badge.innerText = 'LUỒNG XANH';
+                details.innerHTML = `
+                    <strong>Số tờ khai:</strong> ${decNum}<br>
+                    <strong>Trạng thái:</strong> HÀNG HÓA ĐƯỢC PHÉP THÔNG QUAN TỰ ĐỘNG<br>
+                    <strong>Nghĩa vụ thuế:</strong> Đã hoàn tất đối chiếu cổng thanh toán.<br>
+                    <em>Ghi chú: Miễn kiểm tra hồ sơ giấy và miễn kiểm tra thực tế hàng hóa. Doanh nghiệp in Tờ khai + Mã vạch để nhận hàng.</em>
+                `;
+            } else if (channel === 'YELLOW') {
+                panel.classList.add('yellow');
+                badge.style.backgroundColor = '#f57f17';
+                badge.innerText = 'LUỒNG VÀNG';
+                details.innerHTML = `
+                    <strong>Số tờ khai:</strong> ${decNum}<br>
+                    <strong>Trạng thái:</strong> CHỜ KIỂM TRA HỒ SƠ GIẤY<br>
+                    <strong>Yêu cầu:</strong> Doanh nghiệp mang bộ chứng từ (Invoice, Packing List, B/L, C/O) đến Chi cục HQ đăng ký để cán bộ Hải quan kiểm tra.<br>
+                    <em>Ghi chú: Miễn kiểm tra thực tế hàng hóa.</em>
+                `;
+            } else {
+                panel.classList.add('red');
+                badge.style.backgroundColor = '#ff1744';
+                badge.innerText = 'LUỒNG ĐỎ';
+                details.innerHTML = `
+                    <strong>Số tờ khai:</strong> ${decNum}<br>
+                    <strong>Trạng thái:</strong> KIỂM TRA HỒ SƠ VÀ KIỂM TRA THỰC TẾ HÀNG HÓA<br>
+                    <strong>Yêu cầu:</strong><br>
+                    1. Nộp hồ sơ giấy cho cán bộ Hải quan.<br>
+                    2. Rút container/lô hàng đưa vào bãi kiểm hóa để tiến hành mở kiểm tra thực tế hàng hóa.
+                `;
+            }
+        }
+
+        // QUẢN LÝ MODAL GIẢNG VIÊN
+        function openGVModal() {
+            document.getElementById('gvModal').style.display = 'block';
+            document.getElementById('gvPass').value = '';
+        }
+
+        function closeGVModal() {
+            document.getElementById('gvModal').style.display = 'none';
+        }
+
+        function checkGVPass() {
+            const pass = document.getElementById('gvPass').value;
+            if (pass === 'CDCT@1976') {
+                alert('Đăng nhập Giảng viên thành công! Đáp án 30 bài tập đã được hiển thị.');
+                closeGVModal();
+                showSection('test');
+                // Hiển thị tất cả đáp án
+                document.querySelectorAll('.exercise-ans').forEach(el => el.style.display = 'block');
+            } else {
+                alert('Mật khẩu Giảng viên không chính xác!');
+            }
+        }
+
+        // KẾT XUẤT BÀI LÀM SANG FILE PDF (TRANG A4 NGANG / DỌC)
+        function exportPDF() {
+            const name = document.getElementById('studentName').value.trim();
+            const id = document.getElementById('studentId').value.trim();
+            const orientation = document.getElementById('pdfOrientation').value;
+
+            if (!name || !id) {
+                alert('VUI LÒNG NHẬP HỌ VÀ TÊN VÀ MÃ SỐ SINH VIÊN TRƯỚC KHINỘP BÀI KẾT XUẤT PDF!');
+                return;
+            }
+
+            // Đưa thông tin vào Template PDF
+            document.getElementById('pdfStudentName').innerText = name;
+            document.getElementById('pdfStudentId').innerText = id;
+            document.getElementById('pdfDate').innerText = new Date().toLocaleString('vi-VN');
+
+            const pdfList = document.getElementById('pdfContentList');
+            pdfList.innerHTML = '';
+
+            exercisesData.forEach(item => {
+                const stAns = document.getElementById(`ans_student_${item.id}`).value || "(Sinh viên chưa trả lời)";
+                const itemDiv = document.createElement('div');
+                itemDiv.style.marginBottom = "12px";
+                itemDiv.style.borderBottom = "1px solid #eee";
+                itemDiv.style.paddingBottom = "8px";
+                itemDiv.style.pageBreakInside = "avoid";
+
+                itemDiv.innerHTML = `
+                    <div style="font-weight: bold; color: #1565c0; font-size: 12px;">${item.title}</div>
+                    <div style="font-size: 11px; margin: 3px 0;"><strong>Đề bài:</strong> ${item.req}</div>
+                    <div style="font-size: 11px; color: #222; background: #f0f4f8; padding: 5px; border-radius: 3px;">
+                        <strong>Bài làm:</strong> ${stAns.replace(/\n/g, '<br>')}
+                    </div>
+                `;
+                pdfList.appendChild(itemDiv);
+            });
+
+            // Tiến hành tạo và tải PDF bằng html2pdf
+            const element = document.getElementById('pdfExportTemplate');
+            element.style.display = 'block';
+
+            const opt = {
+                margin:       10,
+                filename:     `BaiLam_Chuong6_${id}_${name.replace(/\s+/g, '_')}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: orientation }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.style.display = 'none';
+            });
+        }
+
+        // Tự động khởi tạo khi tải trang
+        window.onload = function() {
+            renderExercises();
+        };
+    </script>
+</body>
+</html>
